@@ -6,6 +6,7 @@
   "description": "Clone fiel do formulário interativo Sala Secreta (Equity Experts) com captura de leads parciais, qualificação, redirecionamento para WhatsApp e painel administrativo.",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "build:assets": "node scripts/build-assets.mjs"
   }
 }

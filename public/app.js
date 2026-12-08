@@ -1,17 +1,149 @@
-/* Formulário interativo Sala Secreta — clone fiel sem dependências. */
+/* Formulário interativo Sala Secreta — hidratado sobre Hero SSR para LCP ultrarrápido. */
 (() => {
   'use strict';
 
   const $ = (selector) => document.querySelector(selector);
   const app = $('#app');
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const LOW_REVENUE = /^(menos de|abaixo de|até) r\$|35 mil a 49|21 mil a/i;
   const EXCLUDED_SEGMENT = /seguros|cons[oó]rcio|im[oó]veis/i;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DEFAULT_HERO = '/assets/hero.jpg';
 
-  let S = {};
-  let Q = [];
-  let idx = -1; // -1 = tela inicial (Hero)
+  const FALLBACK_CONFIG = {
+    settings: {
+      offerName: 'Sala Secreta',
+      brandName: 'Fazendo Acontecer · Sala Secreta',
+      title: 'Me dê 10 dias e eu coloco um SDR treinado na sua operação',
+      subtitle:
+        'Se ele não performar, você não paga. Para mentorias High Ticket, consultorias e serviços online que faturam a partir de R$ 50 mil por mês.',
+      startButton: 'Quero entrar na Sala Secreta',
+      introMeta: 'Leva menos de 1 minuto',
+      nextButton: 'Continuar',
+      backButton: 'Voltar',
+      finishButton: 'Falar no WhatsApp',
+      redirectTitle: 'Tudo certo! Vamos confirmar a sua vaga na Sala Secreta.',
+      redirectText:
+        'Em instantes vamos abrir o WhatsApp com a sua mensagem pronta. É só tocar em enviar.',
+      retryButton: 'Abrir o WhatsApp agora',
+      noWhatsappText:
+        'Recebemos suas respostas. Em breve entraremos em contato para confirmar a sua vaga na Sala Secreta.',
+      privacyTitle: 'Aviso de privacidade',
+      privacyText:
+        'Os dados informados neste questionário (nome, telefone e respostas) serão usados apenas para entrarmos em contato com você a respeito de "Sala Secreta".\n\nNão vendemos nem compartilhamos seus dados com terceiros para fins comerciais. Eles ficam armazenados com segurança e são acessados apenas pela nossa equipe.\n\nVocê pode pedir a correção ou a exclusão dos seus dados a qualquer momento, respondendo à nossa conversa no WhatsApp.\n\n[Edite este texto no painel: inclua o nome e o CNPJ da sua empresa e um e-mail de contato para assuntos de privacidade.]',
+      colorBg: '#070b08',
+      colorText: '#f5f3ee',
+      colorAccent: '#d4a136',
+      heroImage: DEFAULT_HERO,
+      heroImageAlt: 'Equipe da Fazendo Acontecer que conduz a Sala Secreta',
+      pageSlug: 'sala-secreta',
+      autoRedirectWhatsApp: true,
+      redirectSeconds: 5,
+      pixelId: '1049112404466926',
+      clarityId: '',
+    },
+    questions: [
+      {
+        id: 73,
+        key: 'phone',
+        type: 'phone',
+        label: 'Qual é o seu WhatsApp?',
+        help: 'Vamos usar este número apenas para falar com você sobre a Sala Secreta.',
+        placeholder: '(11) 99999-9999',
+        required: true,
+        options: [],
+      },
+      {
+        id: 74,
+        key: 'segment',
+        type: 'single',
+        label: 'O que a sua empresa vende pela internet?',
+        help: '',
+        placeholder: '',
+        required: true,
+        options: [
+          'Mentoria, consultoria ou treinamento',
+          'Curso ou infoproduto',
+          'Serviço profissional (advocacia, arquitetura, contabilidade, BPO, engenharia)',
+          'SaaS ou solução digital',
+          'Outro serviço especializado',
+          'Produtos físicos ou saúde',
+          'Corretagem de seguros, consórcios ou imóveis',
+        ],
+      },
+      {
+        id: 77,
+        key: 'revenue',
+        type: 'single',
+        label: 'Qual é o faturamento mensal aproximado da empresa?',
+        help: '',
+        placeholder: '',
+        required: true,
+        options: [
+          'Menos de R$ 35 mil',
+          'De R$ 35 mil a 49 mil',
+          'De R$ 50 mil a R$ 99 mil',
+          'Acima de R$ 100 mil',
+        ],
+      },
+      {
+        id: 80,
+        key: 'closing',
+        type: 'single',
+        label: 'Quem conduz e fecha as vendas por videochamada hoje?',
+        help: '',
+        placeholder: '',
+        required: true,
+        options: [
+          'Eu (dono ou sócio) conduzo e fecho',
+          'Divido com um vendedor, mas o fechamento passa por mim',
+          'Um vendedor do time conduz e fecha sem mim',
+          'Ainda não vendemos por videochamada',
+        ],
+      },
+      {
+        id: 81,
+        key: 'traffic',
+        type: 'single',
+        label: 'A empresa investe em tráfego pago para gerar oportunidades?',
+        help: '',
+        placeholder: '',
+        required: true,
+        options: [
+          'Sim, investimos todo mês',
+          'Já investimos, mas está pausado',
+          'Ainda não investimos',
+        ],
+      },
+      {
+        id: 82,
+        key: 'partners',
+        type: 'single',
+        label: 'Se há outros sócios que decidem, todos participariam da videochamada?',
+        help: 'Se a empresa tem sócios, todos precisam participar da videochamada. Sem todos os sócios, o diagnóstico não acontece.',
+        placeholder: '',
+        required: true,
+        options: [
+          'Não tenho sócios, eu decido',
+          'Sim, todos os sócios participariam',
+          'Nem todos os sócios poderiam participar',
+        ],
+      },
+      {
+        id: 83,
+        key: 'name',
+        type: 'name',
+        label: 'Para finalizar, qual é o seu nome?',
+        help: '',
+        placeholder: 'Digite seu nome',
+        required: true,
+        options: [],
+      },
+    ],
+  };
+
+  let S = { ...FALLBACK_CONFIG.settings };
+  let Q = FALLBACK_CONFIG.questions.map((q) => ({ ...q }));
+  let idx = -1;
   const answers = {};
   let busy = false;
   let submitting = false;
@@ -69,7 +201,7 @@
     try {
       sessionStorage.setItem('fa_tracking_params', JSON.stringify(merged));
     } catch {
-      // Ignora caso sessionStorage não esteja disponível
+      // Ignora
     }
 
     return merged;
@@ -149,7 +281,7 @@
     if (settings.colorBg) {
       root.style.setProperty('--bg', settings.colorBg);
       const bgRgb = hexToRgb(settings.colorBg);
-      const isLight = bgRgb ? luminance(bgRgb) > 0.55 : true;
+      const isLight = bgRgb ? luminance(bgRgb) > 0.55 : false;
       root.classList.toggle('lp-light', isLight);
       root.style.colorScheme = isLight ? 'light' : 'dark';
     }
@@ -166,10 +298,10 @@
         root.style.setProperty('--accent-glow', `rgba(${acRgb[0]}, ${acRgb[1]}, ${acRgb[2]}, 0.34)`);
       }
     }
-    if (settings.brandName) {
+    if (settings.brandName && $('#brand').textContent !== settings.brandName) {
       $('#brand').textContent = settings.brandName;
     }
-    if (settings.title) {
+    if (settings.title && document.title !== settings.title) {
       document.title = settings.title;
     }
     if (settings.privacyTitle) {
@@ -225,6 +357,25 @@
     }
   }
 
+  // Carrega o Pixel na primeira interação do usuário ou após o LCP/load (sem travar o mobile)
+  function scheduleTrackers() {
+    let triggered = false;
+    const run = () => {
+      if (triggered) return;
+      triggered = true;
+      for (const ev of ['pointerdown', 'keydown', 'scroll']) {
+        window.removeEventListener(ev, run);
+      }
+      loadTrackers();
+    };
+    for (const ev of ['pointerdown', 'keydown', 'scroll']) {
+      window.addEventListener(ev, run, { once: true, passive: true });
+    }
+    const afterLoad = () => setTimeout(run, 3800);
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  }
+
   function classifyLeadTypeLocal() {
     if (isExcludedSegment()) return 'D';
     const r = answerOf(revenueQ()).trim().toLowerCase();
@@ -242,12 +393,12 @@
   }
 
   function trackLeadEvents(leadType, externalId) {
+    loadTrackers();
     if (!pixel.active || typeof window.fbq !== 'function') return;
 
     const classe = ['A', 'B', 'C', 'D'].includes(leadType) ? leadType : classifyLeadTypeLocal();
     const baseId = String(externalId || generateExternalId());
 
-    // Advanced Matching automático no navegador
     const phoneQ = profileQ('phone', /whatsapp|telefone/i);
     const nameQ = profileQ('name', /seu nome/i);
     const rawDigits = answerOf(phoneQ).replace(/\D/g, '');
@@ -269,17 +420,12 @@
       content_name: S.offerName || 'Sala Secreta',
     };
 
-    // 1. PageView da página /obrigado
     window.fbq('track', 'PageView');
-
-    // 2. Evento padrão Lead (A, B, C e D)
     window.fbq('track', 'Lead', params, { eventID: baseId });
-
-    // 3. Evento específico da classe: Lead A, Lead B, Lead C ou Lead D
     window.fbq('trackCustom', `Lead ${classe}`, params, { eventID: `${baseId}_${classe}` });
   }
 
-  /* ---------- Transição e progresso ---------- */
+  /* ---------- Transição e progresso (GPU-composited via scaleX) ---------- */
 
   function swap(build) {
     const old = app.firstElementChild;
@@ -319,12 +465,13 @@
     const count = $('#stepCount');
     if (idx < 0 || idx >= Q.length) {
       wrap.classList.toggle('on', idx >= Q.length);
-      bar.style.width = idx >= Q.length ? '100%' : '0%';
+      bar.style.transform = idx >= Q.length ? 'scaleX(1)' : 'scaleX(0)';
       count.textContent = '';
       return;
     }
     wrap.classList.add('on');
-    bar.style.width = `${(idx / Q.length) * 100 + 100 / Q.length / 2}%`;
+    const ratio = Math.min(1, idx / Q.length + 1 / Q.length / 2);
+    bar.style.transform = `scaleX(${ratio})`;
     count.textContent = '';
   }
 
@@ -379,12 +526,6 @@
   const revenueQ = () => profileQ('revenue', /faturamento mensal aproximado/i);
   const isExcludedSegment = () => EXCLUDED_SEGMENT.test(answerOf(segmentQ()));
 
-  function isQualifiedLead() {
-    if (isExcludedSegment()) return false;
-    const classe = classifyLeadTypeLocal();
-    return classe === 'A' || classe === 'B';
-  }
-
   /* ---------- Salvamento progressivo de lead parcial ---------- */
 
   function hasPhone() {
@@ -431,6 +572,47 @@
     return h('p', { class: 'hero-meta' }, icon(ICON.clock, 18), text);
   }
 
+  function buildHeroMedia() {
+    if (!S.heroImage) return null;
+    if (S.heroImage === DEFAULT_HERO) {
+      return h(
+        'figure',
+        { class: 'hero-media' },
+        h(
+          'picture',
+          {},
+          h('source', {
+            type: 'image/webp',
+            srcset: '/assets/hero-480.webp 480w, /assets/hero-680.webp 680w, /assets/hero-920.webp 920w',
+            sizes: '(max-width: 900px) calc(100vw - 40px), 460px',
+          }),
+          h('img', {
+            class: 'hero-img',
+            src: DEFAULT_HERO,
+            alt: S.heroImageAlt || '',
+            width: '720',
+            height: '720',
+            decoding: 'async',
+            fetchpriority: 'high',
+          })
+        )
+      );
+    }
+    return h(
+      'figure',
+      { class: 'hero-media' },
+      h('img', {
+        class: 'hero-img',
+        src: S.heroImage,
+        alt: S.heroImageAlt || '',
+        width: '720',
+        height: '720',
+        decoding: 'async',
+        fetchpriority: 'high',
+      })
+    );
+  }
+
   function introScreen() {
     const minutes = Math.max(1, Math.round(Q.length * 0.25));
     const metaText = S.introMeta
@@ -455,28 +637,30 @@
       metaText ? metaLine(metaText) : null
     );
 
-    if (!S.heroImage) {
+    const media = buildHeroMedia();
+    if (!media) {
       return h('section', { class: 'hero' }, text);
     }
+    return h('section', { class: 'hero has-img' }, text, media);
+  }
 
-    return h(
-      'section',
-      { class: 'hero has-img' },
-      text,
-      h(
-        'figure',
-        { class: 'hero-media' },
-        h('img', {
-          class: 'hero-img',
-          src: S.heroImage,
-          alt: S.heroImageAlt || '',
-          width: '1080',
-          height: '1080',
-          decoding: 'async',
-          fetchpriority: 'high',
-        })
-      )
-    );
+  function syncPreRenderedHero() {
+    if (idx !== -1) return;
+    const titleEl = $('#heroTitle');
+    const subEl = $('#heroSub');
+    const startBtn = $('#heroStartBtn');
+    const metaEl = $('#heroMetaText');
+    const imgEl = $('#heroImg');
+    if (titleEl && S.title) titleEl.textContent = S.title;
+    if (subEl && S.subtitle != null) subEl.textContent = S.subtitle;
+    if (startBtn && S.startButton) startBtn.textContent = S.startButton;
+    if (metaEl && S.introMeta) metaEl.textContent = S.introMeta;
+    if (imgEl && S.heroImage && S.heroImage !== DEFAULT_HERO) {
+      const pic = imgEl.closest('picture');
+      if (pic) pic.querySelectorAll('source').forEach((s) => s.remove());
+      imgEl.src = S.heroImage;
+      if (S.heroImageAlt) imgEl.alt = S.heroImageAlt;
+    }
   }
 
   function outOfProfileScreen() {
@@ -814,7 +998,7 @@
       try {
         window.history.replaceState(null, '', `/${slug}/obrigado`);
       } catch {
-        // Ignora se histórico restrito
+        // Ignora
       }
 
       trackLeadEvents(data.leadType || classifyLeadTypeLocal(), externalId);
@@ -863,35 +1047,42 @@
     });
   }
 
-  /* ---------- Inicialização ---------- */
+  /* ---------- Inicialização imediata (zero espera por API para interatividade) ---------- */
 
-  async function init() {
+  function init() {
     setupPrivacyDialog();
-    try {
-      const res = await fetch('/api/public/config?pagina=sala-secreta');
-      if (!res.ok) throw new Error('Falha ao carregar configuração.');
-      const data = await res.json();
-      S = data.settings || {};
-      Q = Array.isArray(data.questions) ? data.questions : [];
-      applyTheme(S);
-      loadTrackers();
+    applyTheme(S);
 
-      // Registra visita de forma não-bloqueante
-      fetch('/api/public/visit', { method: 'POST' }).catch(() => {});
-
+    // Hidrata instantaneamente o botão pré-renderizado na Hero SSR
+    const preStartBtn = $('#heroStartBtn');
+    if (preStartBtn) {
+      preStartBtn.addEventListener('click', () => go(0));
+    } else {
       go(-1);
-    } catch {
-      app.replaceChildren(
-        h(
-          'section',
-          { class: 'done hero' },
-          h('h2', { class: 'hero-title', text: 'Não foi possível carregar o formulário' }),
-          h('p', {
-            class: 'hero-sub',
-            text: 'Recarregue a página para tentar novamente.',
-          })
-        )
-      );
+    }
+
+    scheduleTrackers();
+
+    // Atualiza configurações remotas e registra visita em segundo plano após render inicial
+    const syncRemote = () => {
+      fetch('/api/public/config?pagina=sala-secreta')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data) return;
+          if (data.settings) S = { ...S, ...data.settings };
+          if (Array.isArray(data.questions) && data.questions.length > 0) Q = data.questions;
+          applyTheme(S);
+          syncPreRenderedHero();
+        })
+        .catch(() => {});
+
+      fetch('/api/public/visit', { method: 'POST', keepalive: true }).catch(() => {});
+    };
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(syncRemote, { timeout: 1500 });
+    } else {
+      setTimeout(syncRemote, 300);
     }
   }
 
