@@ -57,7 +57,8 @@ const DEFAULT_CONFIG = {
     tiktokPixelId: '',
     clarityId: '',
     webhookUrl: '',
-    googleSheetsWebhookUrl: '',
+    googleSheetsWebhookUrl:
+      'https://script.google.com/macros/s/AKfycbzUcrLJu52w7rfxH4brNDFi7WLkKYvzBwp0Mv7LEZ9WHBmloz_IFfVSZjfznedWg7eJbQ/exec',
     syncPartialLeadsToSheets: true,
   },
   questions: [
