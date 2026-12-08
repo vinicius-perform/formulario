@@ -1068,6 +1068,14 @@ html.d2 .link {
   }
 }
 
+/* Celular / tablet: respiro entre a barra de progresso e o título em todas as etapas */
+@media (max-width: 899px) {
+  html.d2 .stage > .q,
+  html.d2 .stage > .done {
+    padding-top: 24px;
+  }
+}
+
 /* Celular: botão de avançar sempre ao alcance do polegar nas perguntas */
 @media (max-width: 560px) {
   html.d2 .nav {
