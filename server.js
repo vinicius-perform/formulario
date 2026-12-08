@@ -17,6 +17,115 @@ const STATS_FILE = path.join(DATA_DIR, 'stats.json');
 const LOW_REVENUE_RE = /^(menos de|abaixo de|até) r\$|35 mil a 49|21 mil a/i;
 const EXCLUDED_SEGMENT_RE = /seguros|cons[oó]rcio|im[oó]veis/i;
 
+// Credenciais do painel /admin armazenadas apenas como hashes (nunca em texto puro no código)
+const ADMIN_COOKIE_NAME = 'fa_admin_session';
+const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12; // 12 horas
+const ADMIN_SALT = 'fa_ss_2026_v1';
+const DEFAULT_ADMIN_USER_HASH =
+  '13061cf54f47ccdd9128b90ce037f3f7a4dcf0d22f26f7195647f5ddc3483aeb';
+const DEFAULT_ADMIN_PASS_HASH =
+  '55d830665fb943d0423157928beccdddda19754050a3b1a2b5129bbf4cde0c48b3d0f6a329bab80b828a80978d20ce735822b7bd9c7ae83d3b6410197cfd89dd';
+const AUTH_SIGNING_SECRET =
+  process.env.ADMIN_AUTH_SECRET ||
+  crypto
+    .createHash('sha256')
+    .update(`${DEFAULT_ADMIN_PASS_HASH}:${ADMIN_SALT}:session`)
+    .digest('hex');
+
+function timingSafeHexEqual(aHex, bHex) {
+  const a = Buffer.from(String(aHex || ''), 'utf8');
+  const b = Buffer.from(String(bHex || ''), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function verifyAdminCredentials(username, password) {
+  const userClean = String(username || '').trim();
+  const passRaw = String(password || '');
+  if (!userClean || !passRaw) return false;
+
+  if (process.env.ADMIN_USER && process.env.ADMIN_PASS) {
+    const uOk = timingSafeHexEqual(
+      crypto.createHash('sha256').update(userClean).digest('hex'),
+      crypto.createHash('sha256').update(process.env.ADMIN_USER.trim()).digest('hex')
+    );
+    const pOk = timingSafeHexEqual(
+      crypto.createHash('sha256').update(passRaw).digest('hex'),
+      crypto.createHash('sha256').update(process.env.ADMIN_PASS).digest('hex')
+    );
+    return uOk && pOk;
+  }
+
+  const userHash = crypto.createHash('sha256').update(userClean).digest('hex');
+  const passHash = crypto.scryptSync(passRaw, ADMIN_SALT, 64).toString('hex');
+  return (
+    timingSafeHexEqual(userHash, DEFAULT_ADMIN_USER_HASH) &&
+    timingSafeHexEqual(passHash, DEFAULT_ADMIN_PASS_HASH)
+  );
+}
+
+function parseCookies(req) {
+  const header = String(req.headers?.cookie || '');
+  const out = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  }
+  return out;
+}
+
+function createSessionToken(username) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      u: username,
+      exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SEC,
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', AUTH_SIGNING_SECRET)
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySessionFromRequest(req) {
+  const cookies = parseCookies(req);
+  const token = cookies[ADMIN_COOKIE_NAME];
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', AUTH_SIGNING_SECRET)
+    .update(payload)
+    .digest('base64url');
+  if (!timingSafeHexEqual(sig, expectedSig)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function buildSessionCookie(req, value, maxAgeSec) {
+  const proto = String(req.headers?.['x-forwarded-proto'] || '');
+  const isHttps = IS_SERVERLESS || proto.includes('https');
+  const attrs = [
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(value)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
 const DEFAULT_CONFIG = {
   settings: {
     offerName: 'Sala Secreta',
@@ -298,10 +407,11 @@ function incrementVisits() {
   return stats;
 }
 
-function sendJson(res, status, data) {
+function sendJson(res, status, data, extraHeaders = {}) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(JSON.stringify(data));
 }
@@ -852,6 +962,40 @@ export async function requestHandler(req, res) {
         status: record.status,
         whatsappUrl,
       });
+    }
+
+    // ---------- AUTENTICAÇÃO ADMINISTRATIVA ----------
+    if (method === 'GET' && pathname === '/api/admin/auth/me') {
+      const session = verifySessionFromRequest(req);
+      return sendJson(res, 200, { authenticated: Boolean(session) });
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/auth/login') {
+      const body = await readBody(req);
+      const username = String(body.username || '').trim();
+      const password = String(body.password || '');
+
+      if (!verifyAdminCredentials(username, password)) {
+        await new Promise((r) => setTimeout(r, 350));
+        return sendJson(res, 401, { ok: false, error: 'Usuário ou senha inválidos.' });
+      }
+
+      const token = createSessionToken(username);
+      const cookie = buildSessionCookie(req, token, ADMIN_SESSION_TTL_SEC);
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookie });
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/auth/logout') {
+      const cookie = buildSessionCookie(req, '', 0);
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookie });
+    }
+
+    // Guarda obrigatória para TODAS as rotas administrativas
+    if (pathname.startsWith('/api/admin/')) {
+      const session = verifySessionFromRequest(req);
+      if (!session) {
+        return sendJson(res, 401, { error: 'Autenticação necessária.' });
+      }
     }
 
     // ---------- API ADMINISTRATIVA ----------

@@ -6,6 +6,32 @@
   let visitsCount = 0;
   let currentConfig = null;
 
+  function showLoginPopup(focusUser = true) {
+    $('#adminWrap').hidden = true;
+    $('#loginOverlay').hidden = false;
+    $('#loginPass').value = '';
+    if (focusUser) {
+      setTimeout(() => $('#loginUser')?.focus(), 30);
+    }
+  }
+
+  function showAdminPanel() {
+    $('#loginOverlay').hidden = true;
+    $('#adminWrap').hidden = false;
+  }
+
+  async function adminFetch(url, options = {}) {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      ...options,
+    });
+    if (res.status === 401) {
+      showLoginPopup(true);
+      throw new Error('Sessão expirada. Faça login novamente.');
+    }
+    return res;
+  }
+
   function showToast(text) {
     const el = $('#toast');
     el.textContent = text;
@@ -156,14 +182,18 @@
     container.querySelectorAll('[data-delete-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-delete-id');
-        const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-        });
-        if (res.ok) {
-          allLeads = allLeads.filter((l) => l.id !== id);
-          renderStats();
-          renderLeads();
-          showToast('Lead removido.');
+        try {
+          const res = await adminFetch(`/api/admin/leads/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          });
+          if (res.ok) {
+            allLeads = allLeads.filter((l) => l.id !== id);
+            renderStats();
+            renderLeads();
+            showToast('Lead removido.');
+          }
+        } catch {
+          // Redirecionado para login em caso de 401
         }
       });
     });
@@ -193,8 +223,8 @@
 
   async function loadData() {
     const [leadsRes, cfgRes] = await Promise.all([
-      fetch('/api/admin/leads'),
-      fetch('/api/admin/config'),
+      adminFetch('/api/admin/leads'),
+      adminFetch('/api/admin/config'),
     ]);
     const leadsData = await leadsRes.json();
     allLeads = leadsData.leads || [];
@@ -303,7 +333,7 @@
       autoRedirectWhatsApp: $('#cfgAutoRedirect').checked,
     };
 
-    const res = await fetch('/api/admin/config', {
+    const res = await adminFetch('/api/admin/config', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ settings: nextSettings }),
@@ -327,7 +357,7 @@
     btn.disabled = true;
     showSheetsFeedback(true, 'Testando conexão com o Google Apps Script...');
     try {
-      const res = await fetch('/api/admin/sheets/test', {
+      const res = await adminFetch('/api/admin/sheets/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
@@ -353,7 +383,7 @@
     btn.disabled = true;
     showSheetsFeedback(true, 'Sincronizando leads salvos com a aba Formulário...');
     try {
-      const res = await fetch('/api/admin/sheets/sync-all', { method: 'POST' });
+      const res = await adminFetch('/api/admin/sheets/sync-all', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.ok) {
         showSheetsFeedback(
@@ -371,5 +401,82 @@
     }
   });
 
-  loadData();
+  $('#togglePassBtn').addEventListener('click', () => {
+    const input = $('#loginPass');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    $('#togglePassBtn').textContent = show ? 'Ocultar' : 'Mostrar';
+  });
+
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#loginError');
+    const btn = $('#loginSubmitBtn');
+    const card = $('#loginForm');
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Verificando...';
+
+    try {
+      const res = await fetch('/api/admin/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: $('#loginUser').value.trim(),
+          password: $('#loginPass').value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Usuário ou senha inválidos.';
+        errEl.hidden = false;
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        $('#loginPass').focus();
+        $('#loginPass').select();
+        return;
+      }
+
+      $('#loginPass').value = '';
+      showAdminPanel();
+      await loadData();
+    } catch {
+      errEl.textContent = 'Falha de conexão. Tente novamente.';
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar no painel';
+    }
+  });
+
+  $('#logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/admin/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(
+      () => {}
+    );
+    allLeads = [];
+    currentConfig = null;
+    $('#leadsList').innerHTML = '';
+    $('#statsGrid').innerHTML = '';
+    $('#loginUser').value = '';
+    showLoginPopup(true);
+  });
+
+  async function boot() {
+    try {
+      const res = await fetch('/api/admin/auth/me', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      if (data.authenticated) {
+        showAdminPanel();
+        await loadData();
+      } else {
+        showLoginPopup(true);
+      }
+    } catch {
+      showLoginPopup(true);
+    }
+  }
+
+  boot();
 })();
