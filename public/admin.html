@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Painel de Leads — Sala Secreta</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"
+    />
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body>
+    <div class="admin-wrap">
+      <header class="admin-header">
+        <div>
+          <a href="/sala-secreta" class="back-link">← Abrir formulário público</a>
+          <h1>Painel — Sala Secreta</h1>
+          <p class="sub">
+            Acompanhe leads parciais e completos, exporte CSV e personalize textos, WhatsApp e pixels.
+          </p>
+        </div>
+
+        <nav class="tabs" aria-label="Abas do painel">
+          <button type="button" class="tab active" data-tab="leads">Leads</button>
+          <button type="button" class="tab" data-tab="settings">Configurações</button>
+        </nav>
+      </header>
+
+      <div id="toast" class="toast" hidden></div>
+
+      <section id="panel-leads">
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="card">
+          <div class="toolbar">
+            <input
+              type="search"
+              id="searchInput"
+              class="input"
+              placeholder="Buscar por nome, WhatsApp, segmento ou faturamento..."
+            />
+            <select id="statusFilter" class="input select-sm">
+              <option value="all">Todos os status</option>
+              <option value="completed">Completos</option>
+              <option value="partial">Parciais (WhatsApp capturado)</option>
+              <option value="disqualified">Fora do perfil</option>
+            </select>
+            <select id="typeFilter" class="input select-xs">
+              <option value="all">Todos os tipos</option>
+              <option value="A">Lead A (Acima de 100k)</option>
+              <option value="B">Lead B (50k a 99k)</option>
+              <option value="C">Lead C (35k a 49k)</option>
+              <option value="D">Lead D (Menos de 35k)</option>
+            </select>
+            <button type="button" class="btn-outline" id="refreshBtn">Atualizar</button>
+            <button type="button" class="btn-primary" id="exportBtn">Exportar CSV</button>
+          </div>
+
+          <div id="leadsList" class="leads-list"></div>
+        </div>
+      </section>
+
+      <section id="panel-settings" hidden>
+        <form id="settingsForm" class="card form-grid">
+          <div class="field">
+            <label for="cfgBrand">Nome no topo (marca)</label>
+            <input id="cfgBrand" name="brandName" class="input" />
+          </div>
+
+          <div class="field">
+            <label for="cfgWhatsapp">WhatsApp destino (com DDI + DDD, ex: 5511999999999)</label>
+            <input id="cfgWhatsapp" name="whatsappNumber" class="input" />
+          </div>
+
+          <div class="field full">
+            <label for="cfgTitle">Título principal (Hero)</label>
+            <input id="cfgTitle" name="title" class="input" />
+          </div>
+
+          <div class="field full">
+            <label for="cfgSubtitle">Subtítulo (Hero)</label>
+            <textarea id="cfgSubtitle" name="subtitle" class="input" rows="2"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="cfgStartBtn">Texto do botão inicial</label>
+            <input id="cfgStartBtn" name="startButton" class="input" />
+          </div>
+
+          <div class="field">
+            <label for="cfgFinishBtn">Texto do botão final (WhatsApp)</label>
+            <input id="cfgFinishBtn" name="finishButton" class="input" />
+          </div>
+
+          <div class="field full">
+            <label for="cfgHeroImg">URL da imagem da Hero</label>
+            <input id="cfgHeroImg" name="heroImage" class="input" />
+          </div>
+
+          <div class="field">
+            <label for="cfgBg">Cor de fundo</label>
+            <input id="cfgBg" name="colorBg" type="color" class="input color-input" />
+          </div>
+
+          <div class="field">
+            <label for="cfgAccent">Cor de destaque (botões / barra)</label>
+            <input id="cfgAccent" name="colorAccent" type="color" class="input color-input" />
+          </div>
+
+          <div class="field full">
+            <label for="cfgWaTemplate">
+              Mensagem pronta do WhatsApp (variáveis: {nome}, {whatsapp}, {segmento}, {faturamento},
+              {fechamento}, {trafego}, {socios})
+            </label>
+            <textarea
+              id="cfgWaTemplate"
+              name="whatsappMessageTemplate"
+              class="input"
+              rows="5"
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="cfgPixel">Meta Pixel ID (dispara PageView, Lead e Lead A/B/C/D)</label>
+            <input id="cfgPixel" name="pixelId" class="input" placeholder="Ex: 1049112404466926" />
+          </div>
+
+          <div class="field">
+            <label for="cfgClarity">Microsoft Clarity ID (opcional)</label>
+            <input id="cfgClarity" name="clarityId" class="input" placeholder="Ex: abcdef1234" />
+          </div>
+
+          <div class="field full">
+            <label for="cfgMetaToken">Meta CAPI Access Token (opcional — envia os mesmos eventos via servidor com deduplicação)</label>
+            <input
+              id="cfgMetaToken"
+              name="metaAccessToken"
+              type="password"
+              class="input"
+              placeholder="Cole o token da API de Conversões da Meta se quiser deduplicação CAPI"
+            />
+          </div>
+
+          <div class="field full sheets-box">
+            <div class="sheets-box-head">
+              <strong>Integração Google Sheets — Aba "Formulário"</strong>
+              <span>Usa um Apps Script independente (<code>apps-script/SalaSecretaSheets.gs</code>), sem modificar o script existente da planilha.</span>
+            </div>
+
+            <label for="cfgSheetsUrl">URL do Apps Script Web App (termina em /exec)</label>
+            <input
+              id="cfgSheetsUrl"
+              name="googleSheetsWebhookUrl"
+              class="input"
+              placeholder="https://script.google.com/macros/s/SEU_ID/exec"
+            />
+
+            <label class="checkbox-label" style="margin-top: 6px">
+              <input type="checkbox" id="cfgSyncPartial" name="syncPartialLeadsToSheets" />
+              Enviar leads parciais assim que informarem o WhatsApp (atualiza a mesma linha sem duplicar)
+            </label>
+
+            <div class="sheets-actions">
+              <button type="button" class="btn-outline" id="testSheetsBtn">
+                Testar conexão com a aba Formulário
+              </button>
+              <button type="button" class="btn-outline" id="syncAllSheetsBtn">
+                Sincronizar leads já salvos
+              </button>
+            </div>
+            <p id="sheetsFeedback" class="sheets-feedback" hidden></p>
+          </div>
+
+          <div class="field full">
+            <label for="cfgWebhook">Outro Webhook URL opcional (n8n, Make, Zapier, CRM)</label>
+            <input
+              id="cfgWebhook"
+              name="webhookUrl"
+              class="input"
+              placeholder="https://seu-webhook.com/leads"
+            />
+          </div>
+
+          <div class="field full">
+            <label for="cfgPrivacy">Texto do Aviso de Privacidade</label>
+            <textarea id="cfgPrivacy" name="privacyText" class="input" rows="5"></textarea>
+          </div>
+
+          <div class="field full check-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="cfgAutoRedirect" name="autoRedirectWhatsApp" />
+              Redirecionar automaticamente para o WhatsApp após a contagem regressiva de 5 segundos
+            </label>
+          </div>
+
+          <div class="field full">
+            <button type="submit" class="btn-primary">Salvar configurações</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script src="/admin.js" defer></script>
+  </body>
+</html>

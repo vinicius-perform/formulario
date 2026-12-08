@@ -1,0 +1,137 @@
+{
+  "settings": {
+    "offerName": "Sala Secreta",
+    "brandName": "Fazendo Acontecer · Sala Secreta",
+    "title": "Me dê 10 dias e eu coloco um SDR treinado na sua operação",
+    "subtitle": "Se ele não performar, você não paga. Para mentorias High Ticket, consultorias e serviços online que faturam a partir de R$ 50 mil por mês.",
+    "startButton": "Quero entrar na Sala Secreta",
+    "introMeta": "Leva menos de 1 minuto",
+    "nextButton": "Continuar",
+    "backButton": "Voltar",
+    "finishButton": "Falar no WhatsApp",
+    "progressLabel": "",
+    "redirectTitle": "Tudo certo! Vamos confirmar a sua vaga na Sala Secreta.",
+    "redirectText": "Em instantes vamos abrir o WhatsApp com a sua mensagem pronta. É só tocar em enviar.",
+    "retryButton": "Abrir o WhatsApp agora",
+    "noWhatsappText": "Recebemos suas respostas. Em breve entraremos em contato para confirmar a sua vaga na Sala Secreta.",
+    "privacyTitle": "Aviso de privacidade",
+    "privacyText": "Os dados informados neste questionário (nome, telefone e respostas) serão usados apenas para entrarmos em contato com você a respeito de \"Sala Secreta\".\n\nNão vendemos nem compartilhamos seus dados com terceiros para fins comerciais. Eles ficam armazenados com segurança e são acessados apenas pela nossa equipe.\n\nVocê pode pedir a correção ou a exclusão dos seus dados a qualquer momento, respondendo à nossa conversa no WhatsApp.\n\n[Edite este texto no painel: inclua o nome e o CNPJ da sua empresa e um e-mail de contato para assuntos de privacidade.]",
+    "colorBg": "#070b08",
+    "colorText": "#f5f3ee",
+    "colorAccent": "#d4a136",
+    "heroImage": "/assets/hero.jpg",
+    "heroImageAlt": "Equipe da Fazendo Acontecer que conduz a Sala Secreta",
+    "layout": "quiz",
+    "pageSlug": "sala-secreta",
+    "pageName": "Sala Secreta — VSL SDR em 10 dias",
+    "whatsappNumber": "558894425308",
+    "whatsappMessageTemplate": "Olá! Meu nome é {nome} e acabei de preencher o formulário da Sala Secreta.\n\n• Segmento: {segmento}\n• Faturamento mensal: {faturamento}\n• Vendas por videochamada: {fechamento}\n• Tráfego pago: {trafego}\n• Sócios: {socios}",
+    "autoRedirectWhatsApp": true,
+    "redirectSeconds": 5,
+    "pixelId": "1049112404466926",
+    "metaAccessToken": "",
+    "tiktokPixelId": "",
+    "clarityId": "",
+    "webhookUrl": "",
+    "googleSheetsWebhookUrl": "",
+    "syncPartialLeadsToSheets": true
+  },
+  "questions": [
+    {
+      "id": 73,
+      "key": "phone",
+      "type": "phone",
+      "label": "Qual é o seu WhatsApp?",
+      "help": "Vamos usar este número apenas para falar com você sobre a Sala Secreta.",
+      "placeholder": "(11) 99999-9999",
+      "required": true,
+      "options": []
+    },
+    {
+      "id": 74,
+      "key": "segment",
+      "type": "single",
+      "label": "O que a sua empresa vende pela internet?",
+      "help": "",
+      "placeholder": "",
+      "required": true,
+      "options": [
+        "Mentoria, consultoria ou treinamento",
+        "Curso ou infoproduto",
+        "Serviço profissional (advocacia, arquitetura, contabilidade, BPO, engenharia)",
+        "SaaS ou solução digital",
+        "Outro serviço especializado",
+        "Produtos físicos ou saúde",
+        "Corretagem de seguros, consórcios ou imóveis"
+      ]
+    },
+    {
+      "id": 77,
+      "key": "revenue",
+      "type": "single",
+      "label": "Qual é o faturamento mensal aproximado da empresa?",
+      "help": "",
+      "placeholder": "",
+      "required": true,
+      "options": [
+        "Menos de R$ 35 mil",
+        "De R$ 35 mil a 49 mil",
+        "De R$ 50 mil a R$ 99 mil",
+        "Acima de R$ 100 mil"
+      ]
+    },
+    {
+      "id": 80,
+      "key": "closing",
+      "type": "single",
+      "label": "Quem conduz e fecha as vendas por videochamada hoje?",
+      "help": "",
+      "placeholder": "",
+      "required": true,
+      "options": [
+        "Eu (dono ou sócio) conduzo e fecho",
+        "Divido com um vendedor, mas o fechamento passa por mim",
+        "Um vendedor do time conduz e fecha sem mim",
+        "Ainda não vendemos por videochamada"
+      ]
+    },
+    {
+      "id": 81,
+      "key": "traffic",
+      "type": "single",
+      "label": "A empresa investe em tráfego pago para gerar oportunidades?",
+      "help": "",
+      "placeholder": "",
+      "required": true,
+      "options": [
+        "Sim, investimos todo mês",
+        "Já investimos, mas está pausado",
+        "Ainda não investimos"
+      ]
+    },
+    {
+      "id": 82,
+      "key": "partners",
+      "type": "single",
+      "label": "Se há outros sócios que decidem, todos participariam da videochamada?",
+      "help": "Se a empresa tem sócios, todos precisam participar da videochamada. Sem todos os sócios, o diagnóstico não acontece.",
+      "placeholder": "",
+      "required": true,
+      "options": [
+        "Não tenho sócios, eu decido",
+        "Sim, todos os sócios participariam",
+        "Nem todos os sócios poderiam participar"
+      ]
+    },
+    {
+      "id": 83,
+      "key": "name",
+      "type": "name",
+      "label": "Para finalizar, qual é o seu nome?",
+      "help": "",
+      "placeholder": "Digite seu nome",
+      "required": true,
+      "options": []
+    }
+  ]
+}
