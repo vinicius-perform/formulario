@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
@@ -8,7 +9,7 @@ const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCT
 const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SEED_CONFIG_FILE = path.join(ROOT_DIR, 'data', 'config.json');
-const DATA_DIR = IS_SERVERLESS ? path.join('/tmp', 'sala-secreta-data') : path.join(ROOT_DIR, 'data');
+const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), 'sala-secreta-data') : path.join(ROOT_DIR, 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const STATS_FILE = path.join(DATA_DIR, 'stats.json');
@@ -662,7 +663,9 @@ function serveStaticFile(res, filePath) {
 
 export async function requestHandler(req, res) {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  const pathname = urlObj.pathname.replace(/\/+$/, '') || '/';
+  const rewritten = urlObj.searchParams.get('__route') || (typeof req.query?.__route === 'string' ? req.query.__route : '');
+  const rawPathname = rewritten || urlObj.pathname;
+  const pathname = (rawPathname.startsWith('/') ? rawPathname : `/${rawPathname}`).replace(/\/+$/, '') || '/';
   const method = (req.method || 'GET').toUpperCase();
 
   try {
@@ -954,6 +957,10 @@ export async function requestHandler(req, res) {
         else failed++;
       }
       return sendJson(res, 200, { ok: true, synced, failed, total: ordered.length });
+    }
+
+    if (pathname.startsWith('/api')) {
+      return sendJson(res, 404, { error: 'Endpoint de API não encontrado.', pathname });
     }
 
     // ---------- ROTAS HTML / ESTÁTICOS ----------

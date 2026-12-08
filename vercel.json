@@ -1,12 +1,12 @@
 {
   "version": 2,
   "functions": {
-    "api/index.js": {
+    "api/router.js": {
       "includeFiles": "data/config.json"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/api/((?!router).*)", "destination": "/api/router?__route=/api/$1" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/sala-secreta", "destination": "/index.html" },
     { "source": "/sala-secreta/obrigado", "destination": "/index.html" },

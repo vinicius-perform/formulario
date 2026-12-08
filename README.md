@@ -43,7 +43,7 @@ O código está em [`apps-script/SalaSecretaSheets.gs`](apps-script/SalaSecretaS
 
 ## Deploy em produção (Vercel, Render, Railway ou VPS)
 
-O projeto funciona tanto em servidor Node tradicional (`npm start`) quanto na **Vercel** (`vercel.json` + `api/index.js`).
+O projeto funciona tanto em servidor Node tradicional (`npm start`) quanto na **Vercel** (`vercel.json` + `api/router.js`).
 
 ### Variáveis de ambiente recomendadas em produção
 
